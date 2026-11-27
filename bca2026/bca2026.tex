@@ -1,0 +1,646 @@
+\documentclass[t,10pt]{beamer}
+
+% Based on ../edw2021/edw2021.tex.
+% Build with: make
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\usetheme[progressbar=frametitle]{metropolis}
+\setbeamertemplate{frame numbering}[fraction]
+\setbeamertemplate{navigation symbols}{}
+
+% Forest green, pale sage, and a warmer green for emphasis.
+\definecolor{forest}{HTML}{173F35}
+\definecolor{pine}{HTML}{285C49}
+\definecolor{sage}{HTML}{E1EBE3}
+\definecolor{leaf}{HTML}{638B58}
+\definecolor{ink}{HTML}{22352F}
+\definecolor{paper}{HTML}{FAFBF8}
+
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{structure}{fg=pine}
+\setbeamercolor{palette primary}{fg=paper,bg=forest}
+\setbeamercolor{titlelike}{fg=forest}
+\setbeamercolor{title}{fg=forest}
+\setbeamercolor{subtitle}{fg=pine}
+\setbeamercolor{frametitle}{fg=forest,bg=sage}
+\setbeamercolor{alerted text}{fg=pine}
+\setbeamercolor{progress bar}{fg=leaf,bg=sage}
+\setbeamercolor{title separator}{fg=leaf}
+\setbeamercolor{progress bar in head/foot}{fg=leaf,bg=sage}
+\setbeamercolor{progress bar in section page}{fg=leaf,bg=pine}
+\setbeamercolor{section title}{fg=paper}
+\setbeamercolor{section in toc}{fg=forest}
+\setbeamercolor{page number in head/foot}{fg=pine}
+
+\hypersetup{colorlinks=true,linkcolor=forest,urlcolor=pine}
+\setbeamertemplate{itemize items}[circle]
+\setlength{\leftmargini}{1.4em}
+\setlength{\leftmarginii}{1.2em}
+\AtBeginEnvironment{itemize}{\setlength{\itemsep}{0.45em}}
+
+% Shared layout makes the graphics / learning comparison explicit.
+% These are editable mathematical diagrams, not flattened illustrations.
+\tikzset{
+  mxcoeff/.style={draw=forest,fill=forest,text=paper,line width=0.6pt,
+    minimum width=2.6cm,minimum height=1.8cm,inner sep=4pt,
+    align=center,font=\linespread{1}\small},
+  mxdata/.style={draw=pine,fill=sage,text=forest,line width=0.6pt,
+    minimum width=3.2cm,minimum height=1.8cm,inner sep=4pt,
+    align=center,font=\linespread{1}\small},
+  mxresult/.style={draw=pine,fill=paper,text=forest,line width=0.6pt,
+    minimum width=2.9cm,minimum height=1.8cm,inner sep=4pt,
+    align=center,font=\linespread{1}\small},
+  mxarrow/.style={-{Stealth[length=2mm]},draw=pine,line width=0.8pt},
+  mxcaption/.style={text=ink,font=\small,align=center},
+  mxstep/.style={draw=pine,fill=sage,text=forest,line width=0.6pt,
+    minimum height=1.05cm,inner sep=4pt,align=center,font=\small}
+}
+\newcommand{\matrixrow}[9]{%
+  \node[text=forest,font=\bfseries\small] at (5.05,1.92) {Matrix multiplication};
+  \node[mxcaption] at (1.25,1.25) {#1};
+  \node[mxcaption] at (5.05,1.25) {#3};
+  \node[mxcaption] at (8.9,1.25) {#5};
+  \node[mxcoeff] (coeff) at (1.25,0)
+    {\renewcommand{\arraystretch}{0.82}$\displaystyle #2$};
+  \node[mxdata] (batch) at (5.05,0)
+    {\renewcommand{\arraystretch}{0.82}$\displaystyle #4$};
+  \node[mxresult] (result) at (8.9,0)
+    {\renewcommand{\arraystretch}{0.82}$\displaystyle #6$};
+  \node[text=forest,font=\Large] at (3.2,0) {$\times$};
+  \node[text=forest,font=\Large] at (7.15,0) {$=$};
+  \node[mxcaption,font=\scriptsize] at (1.25,-1.22) {$#7$};
+  \node[mxcaption,font=\scriptsize] at (5.05,-1.22) {$#8$};
+  \node[mxcaption,font=\scriptsize] at (8.9,-1.22) {$#9$};
+}
+
+\title{Compiler Development Engineer\texorpdfstring{\\}{ }@ NVIDIA}
+\subtitle{BCA Career Day}
+\author{Princeton Ferro}
+\date{2026}
+
+\begin{document}
+
+\begin{frame}[c,plain,noframenumbering]
+  \usebeamertemplate*{title}
+  \usebeamertemplate*{subtitle}
+  \usebeamertemplate*{title separator}
+  \usebeamertemplate*{author}
+  \usebeamertemplate*{date}
+\end{frame}
+
+\begin{frame}[c]{Who am I?}
+  \begin{itemize}
+    \item Compiler Development Engineer @ NVIDIA
+    \item Live in Redmond, Washington
+    \item Grew up in Hillsdale and Paramus
+    \item Went to BCA from 2011--2015
+    \item AAST, but hung out with ATCS kids a lot
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{Working at NVIDIA}
+
+\begin{frame}[c]{What's a compiler engineer?}
+  A software engineer who works on a compiler.
+
+  \bigskip
+  But what's a compiler?
+\end{frame}
+
+\begin{frame}[c]{A compiler is just a translator}
+  \begin{itemize}
+    \item A tool that translates an input program into some equivalent form
+    \item Allows us to write programs at a higher level of abstraction
+    \item Can also \textbf{optimize} the program to be:
+      \begin{itemize}
+        \item Faster
+        \item Smaller
+        \item More memory efficient
+        \item More power efficient
+      \end{itemize}
+  \end{itemize}
+  \medskip
+  (This is where it gets really interesting.)
+\end{frame}
+
+\begin{frame}[c]{Where are compilers?}
+  \begin{itemize}
+    \item Almost every programming language uses a compiler somewhere.
+    \item Even interpreters often use compilers internally.
+    \item Compilers are the foundation of software because they let us use abstractions.
+  \end{itemize}
+  \medskip
+  Imagine having to write everything in assembly.
+\end{frame}
+
+\begin{frame}[c]{NVIDIA}
+  I work on the \textbf{CUDA compiler}.
+
+  \bigskip
+  My job is to make it easy to write programs for NVIDIA GPUs that are fast and efficient.
+\end{frame}
+
+\begin{frame}[c]{What is CUDA?}
+  CUDA is a software platform for executing general-purpose programs on NVIDIA GPUs.
+
+  \medskip
+  It's basically two things:
+  \begin{itemize}
+    \item A programming language (CUDA C++) for writing ``kernels''
+    \item APIs and a driver for executing these
+  \end{itemize}
+  \medskip
+  A lot of AI software uses CUDA for training and inference.
+\end{frame}
+
+% Editable diagrams. This is the simplified device-code compilation path;
+% host compilation, device linking, and fatbinary packaging are omitted.
+\begin{frame}[c]{How CUDA code gets compiled}
+  \begin{center}
+    \begin{tikzpicture}[
+      code/.style={draw=pine,fill=sage,text=forest,line width=0.6pt,
+        minimum width=4.5cm,minimum height=0.85cm,align=center,
+        font=\normalsize,inner sep=4pt},
+      flow/.style={-{Stealth[length=2mm]},draw=pine,line width=0.8pt},
+      tool/.style={font=\small,text=ink,anchor=west,align=left}
+    ]
+      \node[code] (cuda) at (0,0)
+        {\textbf{CUDA C++}\\[-1pt]{\small Device code in a \texttt{.cu} file}};
+      \node[code] (nvvm) at (0,-1.48)
+        {\textbf{NVVM IR}\\[-1pt]{\small Intermediate representation}};
+      \node[code] (ptx) at (0,-2.96)
+        {\textbf{PTX}\\[-1pt]{\small Virtual GPU assembly}};
+      \node[code,fill=forest,text=paper] (sass) at (0,-4.44)
+        {\textbf{Device code (SASS)}\\[-1pt]{\small Machine code in a cubin}};
+      \draw[flow] (cuda.south) -- (nvvm.north)
+        node[midway,right=5pt,tool] {CUDA front end};
+      \draw[flow] (nvvm.south) -- (ptx.north)
+        node[midway,right=5pt,tool] {NVVM compiler};
+      \draw[flow] (ptx.south) -- (sass.north)
+        node[midway,right=5pt,tool] {\texttt{ptxas}};
+    \end{tikzpicture}
+  \end{center}
+  {\scriptsize Simplified device-code path. \texttt{nvcc} coordinates these steps.}
+
+  {\tiny Sources:
+    \href{https://docs.nvidia.com/cuda/libnvvm-api/index.html}{NVIDIA libNVVM},
+    \href{https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html}{NVCC}}
+  \note{Sources: NVIDIA libNVVM API, Introduction and Compilation:
+    https://docs.nvidia.com/cuda/libnvvm-api/index.html .
+    NVIDIA CUDA Compiler Driver, CUDA Sources, Purpose of NVCC, and
+    ptxas options:
+    https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html .
+    This diagram shows a simplified ahead-of-time device-code path.
+    NVVM IR and PTX are code representations. The CUDA front end, NVVM
+    compiler, and ptxas are the tools that transform them. A cubin contains
+    machine code, whose assembly representation is commonly called SASS.
+    Host compilation, device linking, and fatbinary packaging are omitted.}
+\end{frame}
+
+\begin{frame}[c]{How it runs on the GPU}
+  \begin{center}
+    \begin{tikzpicture}[
+      stage/.style={draw=pine,fill=sage,text=forest,line width=0.6pt,
+        text width=2.04cm,minimum height=1.6cm,align=center,
+        font=\small,inner sep=3pt},
+      flow/.style={-{Stealth[length=2mm]},draw=pine,line width=0.8pt},
+      label/.style={font=\scriptsize,text=ink,fill=paper,inner sep=1pt}
+    ]
+      \node[stage] (host) at (0,0)
+        {\textbf{Your program}\\{\scriptsize Runs on the CPU}};
+      \node[stage] (runtime) at (2.8,0)
+        {\textbf{CUDA runtime}\\{\scriptsize Launch API}};
+      \node[stage] (driver) at (5.6,0)
+        {\textbf{CUDA driver}\\{\scriptsize Loads code and\\submits work}};
+      \node[stage,fill=forest,text=paper] (gpu) at (8.4,0)
+        {\textbf{GPU}\\{\scriptsize Executes SASS\\in parallel}};
+      \node[stage,text width=2.8cm,minimum height=0.9cm] (binary) at (5.6,2.0)
+        {\textbf{cubin}\\{\scriptsize Device code (SASS)}};
+      \draw[flow] (host.east) -- (runtime.west);
+      \draw[flow] (runtime.east) -- (driver.west);
+      \draw[flow] (driver.east) -- (gpu.west);
+      \draw[flow] (binary.south) -- (driver.north)
+        node[midway,right=4pt,label] {Load code};
+    \end{tikzpicture}
+  \end{center}
+  \medskip
+  Your program asks for a kernel launch. The driver helps get the code running on the GPU.
+
+  \medskip
+  {\small If the app includes PTX instead, the driver can JIT-compile it to device code.}
+
+  \medskip
+  {\tiny Sources:
+    \href{https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html}{NVIDIA CUDA platform},
+    \href{https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__MODULE.html}{Driver API}}
+  \note{Sources: NVIDIA CUDA Programming Guide, The CUDA platform,
+    CUDA Runtime API and CUDA Driver API, Cubins and Fatbins, and
+    Just-in-Time Compilation:
+    https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html .
+    CUDA Driver API, Module Management and Execution Control:
+    https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__MODULE.html
+    https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__EXEC.html .
+    The host program, runtime, and driver software run on the CPU.
+    The GPU executes device instructions. The CUDA runtime uses the driver
+    API. Programs can also call the driver API directly. This diagram shows
+    loading a compatible cubin and launching a kernel. PTX JIT compilation
+    is an alternative when the application supplies PTX. Memory transfers,
+    synchronization, fatbinary selection, and binary finalization are omitted.}
+\end{frame}
+
+\begin{frame}[c]{Why is this so important?}
+  \begin{itemize}
+    \item For a lot of AI workloads, GPUs are faster than CPUs.
+    \item NVIDIA builds GPUs for these workloads.
+    \item The software integration (CUDA) makes them useful to developers.
+  \end{itemize}
+  \medskip
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \includegraphics[width=\linewidth]{assets/ballmer-developers.jpg}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\raggedright\linespread{1}\fontsize{17.28}{22}\selectfont
+        \bfseries\color{forest}%
+        Developers\\developers\\developers!\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[c]{Why are GPUs faster than CPUs for AI?}
+  GPUs are \textbf{matrix-multiply machines}.
+
+  \medskip
+  They were originally designed for graphics, including computing the 2D positions of many 3D points.
+
+  \medskip
+  A long time ago people realized that training AI models, which also involves a lot of matrix multiplications, can be done more efficiently on GPUs.
+\end{frame}
+
+\begin{frame}[c]{Graphics: 3D points to a 2D image}
+  \setlength{\parskip}{1pt}
+  \begingroup\centering
+    \begin{tikzpicture}[x=0.99cm]
+      \matrixrow
+        {Transform $T$}
+        {\begin{bmatrix}
+          t_{11}&\cdots&t_{14}\\
+          \vdots&\ddots&\vdots\\
+          t_{41}&\cdots&t_{44}
+        \end{bmatrix}}
+        {Vertex vectors $V$}
+        {\begin{bmatrix}
+          x_1&x_2&\cdots\\
+          y_1&y_2&\cdots\\
+          z_1&z_2&\cdots\\
+          1&1&\cdots
+        \end{bmatrix}}
+        {Clip coordinates $C$}
+        {\begin{bmatrix}
+          x'_1&x'_2&\cdots\\
+          y'_1&y'_2&\cdots\\
+          z'_1&z'_2&\cdots\\
+          w'_1&w'_2&\cdots
+        \end{bmatrix}}
+        {4\times4}{4\times N}{4\times N}
+
+      % A schematic 3D wireframe scene, with its vertices as the input.
+      \node[inner sep=0pt] (scene) at (1.25,-2.75) {
+        \begin{tikzpicture}[scale=0.72,line width=0.7pt,draw=pine]
+          \fill[sage] (-0.7,-0.7) -- (0.7,-0.7) -- (1.2,-0.25)
+            -- (1.2,1.15) -- (-0.2,1.15) -- (-0.7,0.7) -- cycle;
+          \draw (-0.7,-0.7) rectangle (0.7,0.7);
+          \draw (-0.2,-0.25) rectangle (1.2,1.15);
+          \draw (-0.7,-0.7) -- (-0.2,-0.25)
+            (0.7,-0.7) -- (1.2,-0.25)
+            (0.7,0.7) -- (1.2,1.15)
+            (-0.7,0.7) -- (-0.2,1.15);
+          \foreach \x/\y in {-0.7/-0.7,0.7/-0.7,0.7/0.7,-0.7/0.7,
+              -0.2/-0.25,1.2/-0.25,1.2/1.15,-0.2/1.15}
+            \fill[forest] (\x,\y) circle (1.6pt);
+        \end{tikzpicture}
+      };
+      \node[mxcaption] at (1.25,-3.72) {3D scene};
+      \coordinate (vertexport) at ([xshift=5mm]batch.south west);
+      \draw[mxarrow] (scene.east) -- (vertexport |- scene.east)
+        -- (vertexport);
+      \node[mxcaption,font=\scriptsize] at (3.05,-2.34) {Collect\\vertices};
+      \node[mxcaption,font=\scriptsize] at (5.05,-3.52)
+        {One column = one vertex\\$\mathbf v_i=(x_i,y_i,z_i,1)^T$};
+
+      % A 2D wireframe image after perspective division and viewport mapping.
+      \node[draw=pine,minimum width=2.9cm,minimum height=1.4cm,
+        fill=paper,inner sep=0pt] (screen) at (8.9,-2.9) {};
+      \begin{scope}[shift={(8.9,-2.9)},draw=pine,line width=0.7pt]
+        \draw (-0.58,-0.58) rectangle (0.58,0.58);
+        \draw (-0.35,-0.35) rectangle (0.35,0.35);
+        \draw (-0.58,-0.58) -- (-0.35,-0.35)
+          (0.58,-0.58) -- (0.35,-0.35)
+          (0.58,0.58) -- (0.35,0.35)
+          (-0.58,0.58) -- (-0.35,0.35);
+      \end{scope}
+      \draw[mxarrow] (result.south east) -- (screen.north east);
+      \node[mxcaption,font=\scriptsize,anchor=east,align=right]
+        at (10.12,-1.77)
+        {Divide by $w'$: $(x'/w',\,y'/w')$\\Map to pixels, then rasterize};
+      \node[mxcaption] at (8.9,-3.95) {2D image};
+    \end{tikzpicture}
+  \par\endgroup
+  {\scriptsize $T=P\,M_{\mathrm{view}}M_{\mathrm{model}}$.
+    Lots of small products, one per vertex.}
+
+  {\tiny Source:
+    \href{https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf}{Khronos OpenGL specification}}
+  \note{Source: Khronos OpenGL 4.6 Core Profile Specification, vertex
+    post-processing, perspective division, and viewport transformation:
+    https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf .
+    This is an editable conceptual diagram, not a measured rendering.
+    Vertices use homogeneous coordinates (x,y,z,1). T combines model,
+    view, and projection matrices. C=TV gives clip coordinates.
+    Clipping precedes perspective division. Divide x',y',z' by w', then
+    apply the viewport transform. Rasterization produces pixels/fragments.
+    The illustration shows a simple wireframe view, omitting clipping,
+    depth testing, lighting, and shading. The 3D and image sketches are
+    schematic views of a cube, not a numeric evaluation of the displayed
+    symbolic matrix. Columns collect vertices to expose the shared linear
+    algebra. Ordinary vertex shaders often perform many small matrix-vector
+    products. This does not imply that graphics transforms execute as one
+    dense GEMM or use the same GPU units as neural-network matrix products.}
+\end{frame}
+
+\begin{frame}[c]{Training: gradient descent}
+  \setlength{\parskip}{1pt}
+  \begingroup\centering
+    \begin{tikzpicture}[x=0.99cm]
+      \matrixrow
+        {Weights $W$}
+        {\begin{bmatrix}
+          w_{11}&\cdots&w_{1d}\\
+          \vdots&\ddots&\vdots\\
+          w_{k1}&\cdots&w_{kd}
+        \end{bmatrix}}
+        {Feature vectors $X$}
+        {\begin{bmatrix}
+          x_{11}&x_{12}&\cdots\\
+          x_{21}&x_{22}&\cdots\\
+          \vdots&\vdots&\ddots\\
+          x_{d1}&x_{d2}&\cdots
+        \end{bmatrix}}
+        {Predictions $\widehat Y$}
+        {\begin{bmatrix}
+          \hat y_{11}&\hat y_{12}&\cdots\\
+          \hat y_{21}&\hat y_{22}&\cdots\\
+          \vdots&\vdots&\ddots\\
+          \hat y_{k1}&\hat y_{k2}&\cdots
+        \end{bmatrix}}
+        {k\times d}{d\times N}{k\times N}
+
+      \node[mxcaption,font=\scriptsize] at (5.05,-1.65)
+        {One column = one example's feature vector};
+      \node[mxstep,minimum width=2.9cm] (error) at (8.9,-2.82)
+        {Error (targets $Y$)\\$E=\widehat Y-Y$};
+      \node[mxstep,minimum width=3.2cm,fill=forest,text=paper]
+        (gradient) at (5.05,-2.82)
+        {Gradient\\$\displaystyle G=\frac{1}{N}E\mathbin{\times}X^T$};
+      \node[mxstep,minimum width=2.6cm] (update) at (1.25,-2.82)
+        {Update weights\\$W\gets W-\eta G$};
+      \draw[mxarrow] (result.south east) -- (error.north east);
+      \draw[mxarrow] (error.west) -- (gradient.east);
+      \draw[mxarrow] (gradient.west) -- (update.east);
+      \draw[mxarrow] (update.west) -- (-0.35,-2.82)
+        -- (-0.35,0) -- (coeff.west);
+      \node[mxcaption,font=\scriptsize] at (5.05,-3.95)
+        {Repeat with the next batch. $\eta$ is the step size.};
+    \end{tikzpicture}
+  \par\endgroup
+  {\scriptsize Linear layer with squared error (bias omitted).
+    Repeat across batches and layers.}
+
+  {\tiny Source:
+    \href{https://d2l.ai/chapter_linear-regression/linear-regression.html}{Dive into Deep Learning, linear regression and gradient descent}}
+  \note{Source: Dive into Deep Learning, section 3.1, Linear Regression,
+    especially Minibatch Stochastic Gradient Descent and Vectorization:
+    https://d2l.ai/chapter_linear-regression/linear-regression.html .
+    The diagram uses column vectors and a multi-output linear layer.
+    X has shape d by N, W has shape k by d, and Y has shape k by N.
+    The predictions are Yhat=WX. For L=||WX-Y||_F^2/(2N), differentiation
+    gives G=dL/dW=(WX-Y)X^T/N. Gradient descent updates W to W-eta G.
+    This expression is the column-vector, multiple-output extension of
+    the textbook's squared-error model. It is derived directly from that
+    loss. In a deep nonlinear network, the layer receives a backpropagated
+    error signal, and its weight gradient still uses a matrix product
+    with the transposed input activations. Biases, activations, and other
+    optimizer choices are omitted. A suitable step size is needed for
+    stable descent. Identical positions and colors across the two slides
+    identify coefficients, batches of vectors, and transformed outputs.}
+\end{frame}
+
+\begin{frame}[c]{What I work on}
+  \begin{itemize}
+    \item Functional issues: miscompiles and crashes
+    \item Perf regressions: a program is slower with a new version of the compiler
+      \begin{itemize}
+        \item Includes work on graphics shaders! (Makes your video games run fast.)
+      \end{itemize}
+    \item New features: make it easier to write fast programs
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{What's it like working at NVIDIA?}
+  I always feel like I'm doing something important.
+
+  \medskip
+  Very important industries outside of AI:
+  \begin{itemize}
+    \item Physics simulations
+      \begin{itemize}
+        \item Climate modeling, fluid dynamics, etc.
+      \end{itemize}
+    \item Medicine
+      \begin{itemize}
+        \item Medical imaging, protein folding
+      \end{itemize}
+    \item Gaming
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{What's it like working at NVIDIA?}
+  \begin{itemize}
+    \item Very flexible work: can work remotely or in office
+    \item Hours are very flexible
+    \item Everything's flexible except the deadlines
+  \end{itemize}
+  \bigskip
+  Kind of like being in college, but less intense.
+\end{frame}
+
+\begin{frame}[c]{What do I need to know?}
+  \textbf{Compiler theory}
+  \begin{itemize}
+    \item Graph theory
+    \item Algorithm complexity
+  \end{itemize}
+  \medskip
+  \textbf{Computer organization}
+  \begin{itemize}
+    \item What is a processor?
+    \item How is memory organized?
+    \item How/why does a program run fast/slow on a processor?
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Do I need a 200 IQ / 4.0 GPA?}
+  No. I'm proof of this.
+
+  \bigskip
+  I had like a 3.5 GPA at BCA. I improved that in college to like a 3.8.
+
+  \bigskip
+  Still never a 4.0.
+\end{frame}
+
+\section{Background}
+
+\begin{frame}[c]{Interests and hobbies}
+  Middle school interests:
+  \begin{itemize}
+    \item Linux distros
+    \item Scripting
+    \item Web development
+    \item Graphics and video games
+  \end{itemize}
+  \medskip
+  I never had it figured out. I developed my interests over time.
+\end{frame}
+
+\begin{frame}[c]{BCA}
+  At BCA I took courses on:
+  \begin{itemize}
+    \item Data Structures with Dr. Nevard (junior year)
+    \item Assembly programming with Ben Isecke (senior year)
+  \end{itemize}
+  \medskip
+  Competitions:
+  \begin{itemize}
+    \item ACSL with Karen Marain
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Internships}
+  Through BCA's internship program, I worked at \textbf{BrightLogic}.
+
+  \medskip
+  \begin{itemize}
+    \item Learned C programming
+    \item Unity3D development
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{University of Rochester (2015--2019)}
+  Attended weekly systems seminars:
+  \begin{itemize}
+    \item Talks on distributed computing, operating systems, programming languages, compilers, security
+    \item Helped me develop interests and network with professors
+    \item Did research with some professors
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{University of Rochester (2015--2019)}
+  Software architecture and design / parallel computing using GPUs with Sreepathi Pai
+
+  \medskip
+  \begin{itemize}
+    \item Sparked my interest in compilers and GPUs
+    \item It was fascinating to see how the sausage is made: how programs go from source code to binary
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Internship at Cray (2019)}
+  \begin{itemize}
+    \item Worked on their compiler
+    \item Was offered a job at the end of it
+    \item Still wanted to learn more
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{NYU (2020--2022)}
+  \textbf{Abstract Interpretation with Patrick Cousot}
+  \begin{itemize}
+    \item Advanced technique for analyzing programs and making them safe
+    \item Really important for flight control software, nuclear power plants, medical devices, etc.
+    \item Really cool that it's possible to prove the absence of certain kinds of bugs
+  \end{itemize}
+  \medskip
+  \textbf{Computer Vision with Rob Fergus}
+  \begin{itemize}
+    \item Introduced to PyTorch, neural networks
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Applying to companies}
+  I wanted something that felt important and relevant to what I learned in college.
+
+  \medskip
+  Got ``accepted'' by:
+  \begin{itemize}
+    \item Google: told me I'd be working on YouTube. This didn't sound interesting.
+    \item NVIDIA and MathWorks: both interested me because they work on compilers.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Why NVIDIA?}
+  I ultimately chose NVIDIA because they were working on more interesting things.
+
+  \bigskip
+  \textbf{I had no idea it would become this important.}
+
+  \bigskip
+  When I joined in 2022, I thought I was there to focus on scientific computing and video games.
+\end{frame}
+
+\section{Future thoughts}
+
+\begin{frame}[c]{Programming in the era of AI}
+  \begin{itemize}
+    \item Coding is less relevant. I no longer write code directly. I just review it.
+    \item I now spend my time designing \textbf{whole features and systems}.
+  \end{itemize}
+  \bigskip
+  This is something AI can't replace, at least not yet.
+\end{frame}
+
+\begin{frame}[c]{Takeaways}
+  \begin{itemize}
+    \item If you're not sure what you want to do, don't worry.
+    \item Nurture your passions. Develop your skills.
+    \item Be open to new directions.
+    \item Have some faith in yourself. You're more capable than you think.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[c]{Takeaways}
+  \begin{itemize}
+    \item Find a niche field within an industry.
+    \item School and grades are not everything.
+  \end{itemize}
+  \bigskip
+  I interview lots of people. I really can't predict who's going to do well just from looking at their resume.
+\end{frame}
+
+\begin{frame}[plain,noframenumbering,standout]
+  Thanks for listening!
+
+  \medskip
+  Questions?
+\end{frame}
+
+\end{document}

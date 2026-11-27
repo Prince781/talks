@@ -1,0 +1,18 @@
+Build the presentation with:
+
+    make
+
+This uses pdfLaTeX and runs it twice to resolve the outline and page counts.
+The source follows the Metropolis example in ../edw2021 and uses a forest
+green / sage palette. Images are stored in assets/. No shell escape is needed.
+
+Required LaTeX packages: Beamer, Metropolis, Latin Modern, and AMS math.
+On Fedora, install the missing packages with:
+
+    pkexec /usr/bin/dnf install texlive-beamer texlive-beamertheme-metropolis texlive-lm
+
+The delivered PDF was built using a temporary local TeX package tree because
+the system package installation did not complete. To rebuild in this same
+session while that temporary directory exists:
+
+    env TEXMFHOME=/tmp/bca2026-tex/root/usr/share/texlive/texmf-dist TEXFONTMAPS=/tmp/bca2026-tex: make
